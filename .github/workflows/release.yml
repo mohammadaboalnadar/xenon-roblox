@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    tags: ["*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build and Release Xenon.rbxm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Wally
+        uses: ok-nick/setup-aftman@v0.4.2
+
+      - name: Install dependencies
+        run: wally install
+
+      - name: Install Xenon CLI
+        shell: bash
+        run: |
+          curl -fsSL https://github.com/mohammadaboalnadar/xenon/releases/latest/download/xenon-linux-x86_64.zip -o xenon.zip
+          unzip -o xenon.zip -d /usr/local/bin
+          chmod +x /usr/local/bin/xenon
+          rm xenon.zip
+
+      - name: Build Xenon.rbxm
+        run: xenon build -o Xenon.rbxm
+
+      - name: Create Release and Upload Asset
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create ${{ github.ref_name }} Xenon.rbxm --verify-tag --title "Xenon Plugin ${{ github.ref_name }}" --generate-notes
